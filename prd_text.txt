@@ -1,0 +1,214 @@
+SWASTHYA SAATHI AI
+Backend & AI/ML Engineering PRD
+Problem Statements 9 & 11 — Hackathon Edition
+Architecture: Your Laptop (Server) ↔ Friend’s Laptop (Ground Machine)
+Document Version 1.0  •  Hackathon Backend Reference
+1. Project Overview & Scope
+Swasthya Saathi AI is a dual-mode health platform solving two distinct but interconnected problems: navigating health entitlements for citizens (PS 11) and providing clinical decision support for frontline health workers (PS 9). This PRD covers all backend, AI/ML, and API work — the layer that runs on your laptop as a server and is called by your friend's laptop (ground machine / client).
+Deployment Model: Server (Your Laptop) + Ground Machine (Friend's Laptop)
+2. System Architecture
+2.1 High-Level Architecture
+All heavy AI/ML computation lives on your server laptop. The ground machine (friend’s laptop or Android device) sends API requests over a local network (WiFi hotspot) or the internet. The ground machine can also fall back to a lightweight cached mode when offline.
+Network Setup for Demo: Both laptops on same WiFi → Server IP exposed via local network or ngrok tunnel
+2.2 API-First Design
+Every AI/ML function is exposed as a clean REST endpoint. The ground machine calls these endpoints. This separation means:
+Your laptop can run heavy models (Whisper large, LLM inference) without affecting the UI
+The ground machine stays lightweight (Flutter UI + HTTP calls only)
+You can swap models on the server without changing the client
+Multiple ground machines can connect simultaneously during demo
+2.3 Module Map
+3. Server Setup (Your Laptop)
+3.1 Requirements
+3.2 Tech Stack
+4. API Endpoints — Full Specification
+4.1 Speech-to-Text (STT) — /api/v1/speech
+Shared by PS 9 and PS 11 — converts audio to text in Hindi, Marathi, English
+POST /api/v1/speech/transcribe
+Accepts audio file from ground machine, transcribes using Whisper, returns text + detected language.
+Response JSON
+{ "transcript": "मेरे पेट में दर्द है", "language": "hi", "confidence": 0.91, "duration_sec": 4.2 }
+POST /api/v1/speech/tts
+Converts text to speech audio. Returns base64-encoded MP3 to play on ground machine.
+4.2 NLP Engine — /api/v1/nlp
+Intent detection and entity extraction from citizen / worker utterances
+POST /api/v1/nlp/parse
+Takes a transcript and extracts structured data: intent, entities, follow-up questions needed.
+Response JSON — Citizen Mode Example
+{ "intent": "scheme_inquiry", "entities": { "age": 28, "gender": "female", "pregnant": true, "income_bpl": true, "symptoms": ["abdominal pain"] }, "missing_fields": ["state", "aadhaar_available"], "follow_up_question": { "hi": "Aapka state kya hai?", "mr": "Tumcha state kaay aahe?" } }
+Response JSON — Worker Mode Example
+{ "intent": "vitals_entry", "entities": { "bp_systolic": 150, "bp_diastolic": 100, "muac_cm": 21.5, "weeks_gestation": 32 }, "missing_fields": ["fhr", "oedema"], "follow_up_question": { "en": "Is there oedema in the feet?", "hi": "Paon mein sujan hai?" } }
+POST /api/v1/nlp/detect-language
+Detects language of incoming text. Used to route TTS and translation correctly.
+4.3 Scheme Mapping Engine — /api/v1/schemes
+PS 11 Core Feature — maps citizen profile to eligible government health schemes
+POST /api/v1/schemes/match
+Core scheme matching endpoint. Takes citizen profile, returns ranked list of eligible schemes with plain-language explanations and enrollment steps.
+Schemes to Hardcode in Database (Start Here)
+GET /api/v1/schemes/list
+Returns full scheme database (used by ground machine to cache for offline use).
+GET /api/v1/schemes/{scheme_id}/steps
+Returns step-by-step enrollment instructions for a specific scheme in requested language.
+4.4 Facility Finder — /api/v1/facilities
+PS 11 — finds nearest PHC/CHC/hospital using ABDM registry mock data
+POST /api/v1/facilities/nearest
+Response JSON
+{ "facilities": [ { "name": "PHC Khopoli", "type": "PHC", "distance_km": 2.1, "address": "Khopoli, Raigad, MH", "phone": "02192-123456", "services": ["ANC", "delivery", "immunization"], "voice_direction": { "hi": "Sabse nazdik PHC 2 km door hai", "mr": "Najika PHC 2 km door aahe" } } ] }
+ABDM Registry Mock Data: Pre-load a SQLite table with ~50 facility records covering Maharashtra and Tamil Nadu (two demo regions). Include PHC, CHC, Sub-Centre, District Hospital with lat/long coordinates.
+4.5 Entitlement Summary Generator — /api/v1/summary
+PS 11 — generates printable PDF + WhatsApp-sharable text in user's language
+POST /api/v1/summary/generate
+Returns: base64-encoded PDF + plain text WhatsApp message. PDF uses reportlab with scheme names in regional language, required documents checklist, and facility address.
+4.6 Clinical Decision Support (CDSS) — /api/v1/cdss
+PS 9 Core Feature — risk detection engine for ANMs and Medical Officers
+POST /api/v1/cdss/assess
+Main CDSS endpoint. Takes structured clinical inputs, returns risk level, detected conditions, referral decision, and full clinical rationale (explainable AI).
+Response JSON — Full Explainable Output
+{ "risk_level": "HIGH", "risk_score": 0.87, "conditions_detected": [ { "condition": "Suspected Preeclampsia", "confidence": 0.89, "icd_code": "O14.1", "evidence": ["BP 150/100 exceeds threshold 140/90", "Pedal oedema present", "Headache reported", "32 weeks gestation"] } ], "referral_recommendation": { "action": "REFER_IMMEDIATELY", "destination": "CHC or District Hospital", "priority": "HIGH", "transport_urgency": "within 2 hours" }, "rationale": { "en": "Because BP is 150/100 (above safe threshold of 140/90), combined with oedema and headache at 32 weeks, this presentation meets criteria for suspected preeclampsia requiring urgent referral.", "hi": "BP 150/100 hai jo 140/90 se zyada hai, saath mein sujan aur sir dard bhi hai. Yeh preeclampsia ke lakshan hain. Turant refer karein." }, "safe_actions": ["Monitor BP every 15 minutes", "Do not give antihypertensives without doctor order", "Ensure IV access", "Nil by mouth"], "worker_agency_note": "This is a recommendation. You retain full clinical authority." }
+4.7 Risk Rules — What the CDSS Engine Must Know
+Maternal Risk Rules (Hardcode These First)
+4.8 Referral Recommender — /api/v1/referral
+PS 9 — generates referral slips with clinical rationale, compatible with ABDM data
+POST /api/v1/referral/generate
+Takes CDSS output + facility data, generates a printable referral slip in local language with all clinical details pre-filled.
+4.9 ABDM-Compatible Data Capture — /api/v1/abdm
+PS 9 — stores patient records in FHIR-compatible format, syncs when online
+POST /api/v1/abdm/patient/create
+Creates a new patient record with mock ABHA ID. Stores locally in SQLite.
+POST /api/v1/abdm/visit/record
+Records a clinical visit with vitals, CDSS result, and referral decision. Timestamped JSON.
+GET /api/v1/abdm/patient/{patient_id}/history
+Returns visit history for a patient. Used for continuity of care.
+GET /api/v1/abdm/export/{patient_id}
+Exports patient data as FHIR-compatible JSON bundle for interoperability demo.
+4.10 Language & Translation — /api/v1/language
+Shared — handles translation between English and Hindi/Marathi for all modules
+POST /api/v1/language/translate
+Implementation: Use googletrans for hackathon speed. For production, integrate IndicTrans2 (AI4Bharat) for better accuracy on Marathi and other Indic languages.
+4.11 Citizen-to-Worker Escalation — /api/v1/escalate
+Shared — bridges PS 11 citizen navigator with PS 9 CDSS when risk is flagged
+POST /api/v1/escalate/trigger
+When citizen navigator detects a high-risk symptom mention (e.g. heavy bleeding, unconsciousness during pregnancy), this endpoint creates an escalation case and notifies the ground machine in worker mode with pre-filled citizen data.
+5. Database Schema (SQLite)
+5.1 Tables
+Table: schemes
+Table: facilities
+Table: patients
+Table: visits
+6. AI/ML Component Specifications
+6.1 Speech Recognition (Whisper ASR)
+Model: openai/whisper-small or whisper-medium (balance speed vs accuracy). For hackathon, whisper-small loads in ~2 seconds on CPU and handles Hindi/Marathi adequately.
+6.2 Intent Classification (NLP)
+For hackathon speed, use a rule-based classifier first, enhanced with embeddings if time permits.
+Citizen Mode Intents to Classify
+Worker Mode Intents to Classify
+6.3 Risk Scoring Model (Hybrid)
+Architecture: Rule-based engine first (always runs), then optional lightweight ML model for additional scoring. The rule-based component ensures explainability — judges can see exactly why a decision was made.
+Generating Synthetic Training Data
+Create a Python script that generates synthetic maternal health cases based on WHO/FOGSI guidelines. Each row: vitals + condition label. Train scikit-learn model. Save as .pkl file. Load at server startup.
+6.4 Multilingual TTS (Text-to-Speech)
+7. Network Setup & Connectivity
+7.1 Demo Network Configuration
+Easiest Setup: Both laptops on same WiFi router — find server IP with 'ifconfig' or 'ipconfig'
+7.2 Offline Fallback (Ground Machine)
+The ground machine must handle cases where the server is temporarily unreachable:
+Cache the full scheme database JSON on first load
+Cache the facility list for user's region on first load
+Show cached results with a 'Last updated' timestamp
+Queue CDSS assessments locally and sync when connection resumes
+Bundle a minimal Whisper.js or on-device keyword spotter for basic voice capture
+8. Recommended Project Structure
+swasthya-saathi-backend/ — Run on Your Laptop
+swasthya-saathi-backend/
+main.py                     # FastAPI app entry point
+config.py                   # Config: DB path, model paths, supported languages
+database.py                 # SQLAlchemy setup + seed data loader
+requirements.txt
+models/                     # Pydantic request/response models
+  citizen.py               # CitizenProfile, SchemeMatch, FacilityResult
+  worker.py                # VitalsInput, CDSSResult, ReferralSlip
+  abdm.py                  # PatientRecord, VisitRecord
+routers/                    # FastAPI route handlers
+  speech.py               # /api/v1/speech/*
+  nlp.py                  # /api/v1/nlp/*
+  schemes.py              # /api/v1/schemes/*
+  facilities.py           # /api/v1/facilities/*
+  summary.py              # /api/v1/summary/*
+  cdss.py                 # /api/v1/cdss/*
+  referral.py             # /api/v1/referral/*
+  abdm.py                 # /api/v1/abdm/*
+  language.py             # /api/v1/language/*
+  escalate.py             # /api/v1/escalate/*
+services/                   # Business logic
+  whisper_service.py      # Whisper model loading + inference
+  tts_service.py          # gTTS + pyttsx3 wrapper
+  nlp_service.py          # Intent classification + entity extraction
+  scheme_service.py       # Scheme matching logic
+  facility_service.py     # Geo distance + facility lookup
+  cdss_service.py         # Risk rule engine + ML model
+  pdf_service.py          # reportlab PDF generation
+  translate_service.py    # googletrans wrapper
+data/                       # Static data files
+  schemes_seed.json       # All scheme data for DB seeding
+  facilities_mh.json      # Maharashtra facility mock data
+  facilities_tn.json      # Tamil Nadu facility mock data
+  risk_rules.json         # Clinical rules configuration
+  synthetic_training.csv  # Synthetic maternal health cases
+ml_models/                  # Trained model artifacts
+  risk_model.pkl          # Trained scikit-learn risk classifier
+9. Build Order & Priority for Hackathon
+Build in this exact order — get a working demo ASAP, add features as time allows
+10. Demo Script (Rehearse This)
+10.1 Demo Setup
+Your laptop: server running on port 8000
+Friend's laptop: client app open, connected to your IP
+Both on same WiFi / your laptop as hotspot
+Pre-load demo patient cases in SQLite
+10.2 Demo Flow — PS 11 Citizen Mode
+Friend speaks in Marathi into the app mic: 'Mala pregnancy madhe problem ahe'
+Ground machine sends audio to /api/v1/speech/transcribe on your server
+Whisper transcribes, language detected as Marathi
+NLP extracts intent: pregnancy_support, entity: pregnant=true
+Server returns follow-up question in Marathi: 'Tumche state kaay aahe?'
+User selects 'Maharashtra' from voice menu
+Profile assembled: female, pregnant, BPL, MH
+/schemes/match returns: JSY, PMMVY, JSSK, PMJAY
+Each scheme read aloud in Marathi via TTS
+/facilities/nearest returns: PHC 2.1 km away
+Entitlement PDF generated with /summary/generate
+PDF shown on screen + WhatsApp share text ready
+10.3 Demo Flow — PS 9 Worker Mode
+Switch to Worker mode on ground machine
+ANM speaks: 'BP 150 over 100, oedema present, 32 weeks'
+NLP extracts: bp_systolic=150, bp_diastolic=100, oedema=true, weeks=32
+/cdss/assess runs rule engine: BP >= 140/90 AND oedema = PREECLAMPSIA RISK
+Response: risk_level=HIGH, conditions=[Suspected Preeclampsia]
+Rationale shown: 'Because BP=150/100 exceeds 140/90 + oedema + 32 weeks'
+Referral: 'Refer to CHC immediately, within 2 hours'
+Worker taps 'Generate Referral Slip' — PDF created on server
+Patient record saved to ABDM-compatible SQLite store
+Optional: Escalation triggered to citizen navigator
+11. Server Startup & Key Commands
+11.1 First-Time Setup
+Run once on your laptop before the hackathon demo
+pip install fastapi uvicorn openai-whisper transformers torch scikit-learn numpy reportlab geopy googletrans==4.0.0-rc1 gtts pyttsx3 sqlalchemy python-multipart python-jose
+# Seed database with schemes and facility data:
+python seed_data.py
+# Train risk model on synthetic data:
+python train_risk_model.py
+11.2 Starting the Server
+# Start FastAPI server (accessible to friend's laptop on LAN):
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+# If using ngrok for internet access:
+ngrok http 8000
+# Find your laptop IP (share this with friend):
+ifconfig | grep 'inet '          # Mac/Linux
+ipconfig                           # Windows
+11.3 Testing Endpoints
+# Test health check:
+curl http://localhost:8000/health
+# Test scheme matching (citizen profile):
+curl -X POST http://localhost:8000/api/v1/schemes/match -H "Content-Type: application/json" -d '{"age": 25, "gender": "female", "pregnant": true, "income_category": "bpl", "state": "MH", "language": "mr"}'
+# Test CDSS assessment:
+curl -X POST http://localhost:8000/api/v1/cdss/assess -H "Content-Type: application/json" -d '{"bp_systolic": 150, "bp_diastolic": 100, "oedema": true, "weeks_gestation": 32, "language": "hi"}'
+12. Compliance & Judging Checklist
+Swasthya Saathi AI  •  Backend PRD v1.0  •  Hackathon Edition  •  Built for PS 9 & PS 11

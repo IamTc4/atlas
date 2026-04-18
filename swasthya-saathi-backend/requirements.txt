@@ -1,0 +1,40 @@
+fastapi==0.110.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+sqlalchemy==2.0.29
+pydantic==2.6.4
+
+# ── AI / ML ──────────────────────────────────────────────────
+torch
+torchaudio
+scikit-learn==1.4.2
+numpy==1.26.4
+pandas==2.2.2
+langchain-google-genai
+langchain-groq
+langchain
+
+# ── Production Auth ───────────────────────────────────────────
+bcrypt==4.1.2
+python-jose[cryptography]==3.3.0
+python-dotenv==1.0.1
+
+# ── Error Tracking ────────────────────────────────────────────
+sentry-sdk[fastapi]==1.45.0
+
+# ── SMS / Voice ────────────────────────────────────────────────
+twilio==9.0.5
+httpx
+
+# ── Language / Speech ─────────────────────────────────────────
+geopy==2.4.1
+googletrans==4.0.0-rc1
+gTTS==2.5.1
+pyttsx3==2.90
+
+# ── PDF / Docs ────────────────────────────────────────────────
+reportlab==4.1.0
+
+# ── Utilities ─────────────────────────────────────────────────
+aiofiles==23.2.1
+Pillow==10.3.0

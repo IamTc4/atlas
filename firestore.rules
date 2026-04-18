@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper functions ────────────────────────────────────────────────────
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    // ── Sessions ────────────────────────────────────────────────────────────
+    // Each citizen or worker creates their own session
+    match /sessions/{sessionId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.userId == request.auth.uid || hasRole('asha') || hasRole('anm'));
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+      allow delete: if false;  // Sessions are permanent audit records
+    }
+
+    // ── Patients ────────────────────────────────────────────────────────────
+    // Only the creating ANM/ASHA worker can read/write
+    match /patients/{patientId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.createdBy == request.auth.uid || hasRole('admin'));
+      allow create: if isAuthenticated() && (hasRole('anm') || hasRole('asha'));
+      allow update: if isAuthenticated() &&
+        resource.data.createdBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // ── CDSS Assessments ───────────────────────────────────────────────────
+    match /cdss_assessments/{assessmentId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.workerId == request.auth.uid || hasRole('admin'));
+      allow create: if isAuthenticated() && (hasRole('anm') || hasRole('asha'));
+      allow update, delete: if false;  // Immutable clinical records
+    }
+
+    // ── Referrals ──────────────────────────────────────────────────────────
+    match /referrals/{referralId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (hasRole('anm') || hasRole('asha'));
+      allow update: if isAuthenticated() && hasRole('admin');
+      allow delete: if false;
+    }
+
+    // ── Escalations ─────────────────────────────────────────────────────────
+    // Any authenticated user can create; only ASHA/ANM workers can read+ack
+    match /escalations/{escalationId} {
+      allow read: if isAuthenticated() &&
+        (hasRole('asha') || hasRole('anm') || hasRole('admin'));
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() &&
+        (hasRole('asha') || hasRole('anm'));
+      allow delete: if false;
+    }
+
+    // ── Schemes cache ──────────────────────────────────────────────────────
+    // Public read (offline), only admin can write
+    match /schemes_cache/{schemeId} {
+      allow read: if true;  // Publicly readable for offline sync
+      allow write: if hasRole('admin');
+    }
+
+    // ── IVR calls ─────────────────────────────────────────────────────────
+    match /ivr_calls/{callId} {
+      allow read: if hasRole('admin');
+      allow create: if true;  // Created by backend, no auth
+      allow update: if true;  // Status update from Twilio webhook
+      allow delete: if false;
+    }
+
+    // ── Consent logs ───────────────────────────────────────────────────────
+    // Immutable DPDPA compliance records
+    match /consent_logs/{logId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.userId == request.auth.uid || hasRole('admin'));
+      allow create: if isAuthenticated();
+      allow update, delete: if false;
+    }
+
+    // ── Training / quiz results ────────────────────────────────────────────
+    match /quiz_results/{quizId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.workerId == request.auth.uid || hasRole('admin'));
+      allow create: if isAuthenticated();
+      allow update, delete: if false;
+    }
+
+    // ── Training modules ──────────────────────────────────────────────────
+    match /training_modules/{moduleId} {
+      allow read: if true;  // Any ASHA worker can access training content
+      allow write: if hasRole('admin');
+    }
+
+    // ── Users / profiles ──────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if isAuthenticated() &&
+        (isOwner(userId) || hasRole('admin'));
+      allow create: if isAuthenticated() && isOwner(userId);
+      allow update: if isAuthenticated() && isOwner(userId);
+      allow delete: if false;
+    }
+
+    // ── Default: deny all ─────────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,10 @@
+<component name="libraryTable">
+  <library name="MPFB">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/avatar/TalkingHead/blender/MPFB/talkinghead-assets.zip!/" />
+      <root url="jar://$PROJECT_DIR$/avatar/TalkingHead/blender/MPFB/talkinghead-targets.zip!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
