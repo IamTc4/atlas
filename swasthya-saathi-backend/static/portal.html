@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Swasthya Saathi — Your Health Navigator</title>
+  <meta name="description" content="India's AI-powered multilingual health navigator. Find schemes, hospitals and entitlements in your language.">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --emerald: #059669;
+      --emerald-light: #d1fae5;
+      --emerald-dark: #065f46;
+      --saffron: #ea580c;
+      --sky: #0284c7;
+      --bg: #f0fdf4;
+      --surface: #ffffff;
+      --border: #d1fae5;
+      --text: #111827;
+      --muted: #6b7280;
+      --radius: 16px;
+      --shadow: 0 4px 24px rgba(5, 150, 105, 0.08);
+      --shadow-lg: 0 12px 48px rgba(5, 150, 105, 0.14);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 16px rgba(5,150,105,0.06);
+    }
+    .nav-brand { display: flex; align-items: center; gap: 12px; }
+    .nav-logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 18px;
+    }
+    .nav-title { font-size: 1.1rem; font-weight: 800; color: var(--emerald-dark); letter-spacing: -0.5px; }
+    .nav-subtitle { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .nav-links { display: flex; gap: 6px; }
+    .nav-link {
+      padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      color: var(--muted); cursor: pointer; border: none; background: none; transition: 0.2s;
+    }
+    .nav-link:hover, .nav-link.active { background: var(--emerald-light); color: var(--emerald-dark); }
+    .lang-pill {
+      display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px;
+    }
+    .lang-btn {
+      padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      cursor: pointer; border: none; background: transparent; color: var(--muted); transition: 0.2s;
+    }
+    .lang-btn.active { background: var(--emerald); color: white; }
+
+    /* ── PAGES ── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 40%, #d1fae5 100%);
+      padding: 4rem 3rem 3rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 70% 50%, rgba(5,150,105,0.08) 0%, transparent 70%);
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--emerald-light); color: var(--emerald-dark);
+      padding: 6px 16px; border-radius: 100px; font-size: 12px; font-weight: 700;
+      margin-bottom: 24px; border: 1px solid rgba(5,150,105,0.2);
+    }
+    .hero h1 {
+      font-size: 3.5rem; font-weight: 800; color: var(--emerald-dark);
+      line-height: 1.15; margin-bottom: 16px; letter-spacing: -1.5px;
+    }
+    .hero h1 span { color: var(--emerald); }
+    .hero p { font-size: 1.15rem; color: var(--muted); max-width: 620px; margin: 0 auto 36px; line-height: 1.7; }
+
+    .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-hero {
+      padding: 14px 28px; border-radius: 14px; font-size: 15px; font-weight: 700;
+      cursor: pointer; border: none; transition: all 0.25s; display: inline-flex; align-items: center; gap: 10px;
+    }
+    .btn-hero.primary {
+      background: linear-gradient(135deg, var(--emerald), #047857);
+      color: white; box-shadow: 0 8px 24px rgba(5,150,105,0.3);
+    }
+    .btn-hero.primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(5,150,105,0.4); }
+    .btn-hero.secondary {
+      background: white; color: var(--emerald-dark);
+      border: 1.5px solid var(--emerald); box-shadow: var(--shadow);
+    }
+    .btn-hero.secondary:hover { background: var(--emerald-light); }
+    .btn-hero.danger {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: white; box-shadow: 0 8px 24px rgba(220,38,38,0.3);
+      animation: pulse-danger 2s infinite;
+    }
+    @keyframes pulse-danger { 0%,100% { box-shadow: 0 8px 24px rgba(220,38,38,0.3); } 50% { box-shadow: 0 8px 32px rgba(220,38,38,0.55); } }
+
+    .stats-row {
+      display: flex; justify-content: center; gap: 48px;
+      padding: 2rem 3rem; background: white;
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-item { text-align: center; }
+    .stat-num { font-size: 2rem; font-weight: 800; color: var(--emerald); }
+    .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    /* ── MAIN CONTENT ── */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      padding: 32px 3rem;
+      max-width: 1400px; margin: 0 auto;
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: white; border-radius: var(--radius);
+      border: 1px solid var(--border); padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-header { margin-bottom: 20px; }
+    .card-title { font-size: 1rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .card-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .icon-wrap {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .icon-emerald { background: var(--emerald-light); color: var(--emerald); }
+    .icon-saffron { background: #fff7ed; color: var(--saffron); }
+    .icon-sky { background: #e0f2fe; color: var(--sky); }
+    .icon-red { background: #fef2f2; color: #dc2626; }
+
+    /* ── VOICE NAVIGATOR ── */
+    .voice-card {
+      background: linear-gradient(160deg, #ecfdf5, #d1fae5);
+      border: 1.5px solid rgba(5,150,105,0.25);
+    }
+    .voice-orb {
+      width: 100px; height: 100px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px; cursor: pointer; transition: all 0.3s;
+      box-shadow: 0 0 0 0 rgba(5,150,105,0.4);
+      font-size: 36px; color: white;
+    }
+    .voice-orb.listening {
+      animation: orb-pulse 1.5s infinite;
+    }
+    @keyframes orb-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(5,150,105,0.5); transform: scale(1); }
+      50% { box-shadow: 0 0 0 20px rgba(5,150,105,0); transform: scale(1.05); }
+      100% { box-shadow: 0 0 0 0 rgba(5,150,105,0); transform: scale(1); }
+    }
+    .voice-status { text-align: center; font-size: 13px; color: var(--muted); font-weight: 500; }
+    .voice-transcript {
+      background: white; border-radius: 12px; padding: 12px 16px;
+      font-size: 13px; color: var(--text); margin: 12px 0;
+      min-height: 50px; border: 1px solid var(--border);
+      display: flex; align-items: center;
+    }
+    .wave-bars { display: flex; align-items: center; gap: 3px; height: 30px; justify-content: center; margin: 12px 0; }
+    .wave-bar {
+      width: 4px; background: var(--emerald); border-radius: 4px;
+      animation: wave 1s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(1) { animation-delay: 0s; height: 8px; }
+    .wave-bar:nth-child(2) { animation-delay: 0.1s; height: 16px; }
+    .wave-bar:nth-child(3) { animation-delay: 0.2s; height: 24px; }
+    .wave-bar:nth-child(4) { animation-delay: 0.3s; height: 16px; }
+    .wave-bar:nth-child(5) { animation-delay: 0.4s; height: 8px; }
+    @keyframes wave { 0%,100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+    .wave-bars.paused .wave-bar { animation-play-state: paused; }
+
+    /* ── CHAT ── */
+    .chat-box {
+      height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+      padding: 4px 0 8px;
+    }
+    .bubble { max-width: 85%; padding: 12px 16px; border-radius: 18px; font-size: 14px; line-height: 1.55; }
+    .bubble.ai { background: var(--emerald-light); color: var(--emerald-dark); border-bottom-left-radius: 4px; align-self: flex-start; border: 1px solid rgba(5,150,105,0.15); }
+    .bubble.user { background: var(--emerald-dark); color: white; border-bottom-right-radius: 4px; align-self: flex-end; }
+    .bubble.sys { background: #fef9c3; color: #854d0e; border-radius: 10px; font-size: 12px; align-self: center; padding: 8px 14px; font-weight: 600; border: 1px solid #fde68a; }
+    .chat-input-row { display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .chat-input {
+      flex: 1; padding: 11px 16px; border: 1.5px solid var(--border);
+      border-radius: 12px; font-size: 14px; outline: none;
+      font-family: inherit; background: var(--bg);
+      transition: border-color 0.2s;
+    }
+    .chat-input:focus { border-color: var(--emerald); }
+    .chat-send {
+      width: 46px; height: 46px; border-radius: 12px; background: var(--emerald);
+      color: white; border: none; cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: 0.2s;
+    }
+    .chat-send:hover { background: var(--emerald-dark); }
+
+    /* ── SCHEMES ── */
+    .scheme-item {
+      padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 10px; cursor: pointer; transition: 0.2s;
+      position: relative;
+    }
+    .scheme-item:hover { border-color: var(--emerald); box-shadow: var(--shadow); }
+    .scheme-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .scheme-coverage { font-size: 12px; color: var(--emerald-dark); font-weight: 600; }
+    .scheme-tag { 
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      background: var(--emerald-light); color: var(--emerald-dark);
+    }
+    .priority-badge {
+      position: absolute; top: 12px; right: 12px;
+      padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase;
+    }
+    .high { background: #fee2e2; color: #dc2626; }
+    .medium { background: #fef3c7; color: #d97706; }
+
+    /* ── FACILITY CARD ── */
+    .facility-item {
+      padding: 16px; border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 10px; transition: 0.2s;
+    }
+    .facility-item:hover { border-color: var(--sky); }
+    .fac-row { display: flex; justify-content: space-between; align-items: flex-start; }
+    .fac-name { font-size: 14px; font-weight: 700; }
+    .fac-dist { font-size: 13px; font-weight: 700; color: var(--sky); }
+    .fac-addr { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .fac-type { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; background: #e0f2fe; color: var(--sky); margin-top: 6px; }
+    
+    /* ── FORM ELEMENTS ── */
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 6px; }
+    .form-control {
+      width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: 14px; font-family: inherit; outline: none;
+      background: var(--bg); transition: border-color 0.2s;
+    }
+    .form-control:focus { border-color: var(--emerald); }
+    .btn {
+      padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      cursor: pointer; border: none; transition: 0.2s; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-primary { background: var(--emerald); color: white; }
+    .btn-primary:hover { background: var(--emerald-dark); }
+    .btn-full { width: 100%; justify-content: center; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--emerald); color: var(--emerald); }
+    .btn-outline:hover { background: var(--emerald-light); }
+
+    /* ── LOADING ── */
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--emerald); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-row { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; padding: 12px 0; }
+
+    /* ── RIGHT COLUMN TABS ── */
+    .tabset { display: flex; gap: 4px; margin-bottom: 16px; background: var(--bg); padding: 4px; border-radius: 12px; }
+    .tabset-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; border: none; background: none; transition: 0.2s; }
+    .tabset-btn.active { background: white; color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .tabpanel { display: none; }
+    .tabpanel.active { display: block; }
+
+    /* ── ALERT ── */
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 12px; display: flex; gap: 10px; align-items: flex-start; }
+    .alert-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .alert-success { background: var(--emerald-light); color: var(--emerald-dark); border: 1px solid rgba(5,150,105,0.2); }
+    .alert-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .content-grid { grid-template-columns: 1fr; padding: 20px; }
+      .hero { padding: 2.5rem 1.5rem; }
+      .hero h1 { font-size: 2.2rem; }
+      nav { padding: 0 1.5rem; }
+      .stats-row { gap: 24px; flex-wrap: wrap; }
+    }
+
+    /* ── ENTITLEMENT SUMMARY ── */
+    .entitlement-block {
+      background: linear-gradient(135deg, var(--emerald-dark), #047857);
+      border-radius: 14px; padding: 20px; color: white; margin-top: 12px;
+    }
+    .ent-title { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+    .ent-scheme { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; }
+    .ent-scheme:last-child { border-bottom: none; }
+
+    /* ── SCROLL ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- ── NAVIGATION ── -->
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo"><i class="fa-solid fa-hand-holding-heart"></i></div>
+    <div>
+      <div class="nav-title">स्वास्थ्य साथी — Swasthya Saathi</div>
+      <div class="nav-subtitle">AI Health Navigator · Powered by ABDM</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showPage('home', this)">Home</button>
+    <button class="nav-link" onclick="showPage('schemes-page', this)">Schemes</button>
+    <button class="nav-link" onclick="showPage('emergency', this)">🚨 Emergency</button>
+    <button class="nav-link" onclick="window.open('/dashboard')" style="color:var(--muted)">Admin</button>
+  </div>
+  <div class="lang-pill">
+    <button class="lang-btn active" onclick="setLang('en',this)">EN</button>
+    <button class="lang-btn" onclick="setLang('hi',this)">हि</button>
+    <button class="lang-btn" onclick="setLang('mr',this)">म</button>
+    <button class="lang-btn" onclick="setLang('ta',this)">த</button>
+  </div>
+</nav>
+
+<!-- ══════════════════ HOME PAGE ══════════════════ -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-badge">
+      <i class="fa-solid fa-circle-check"></i>
+      ABDM Registered · 4 Languages · Works on 2G
+    </div>
+    <h1>Your <span>Health Rights</span>,<br>In Your Language</h1>
+    <p id="hero-desc">Find free government health schemes, locate the nearest hospital,<br>and get personalized guidance — in Hindi, Marathi, Tamil, or English.</p>
+    <div class="hero-actions">
+      <button class="btn-hero primary" onclick="scrollToChat()">
+        <i class="fa-solid fa-microphone"></i> <span id="btn-navigate-text">Start Voice Navigation</span>
+      </button>
+      <button class="btn-hero secondary" onclick="showPage('schemes-page', document.querySelector('.nav-link:nth-child(2)'))">
+        <i class="fa-solid fa-list-check"></i> <span id="btn-schemes-text">Find My Schemes</span>
+      </button>
+      <button class="btn-hero danger" onclick="triggerEmergency()">
+        <i class="fa-solid fa-truck-medical"></i> Emergency 112
+      </button>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-item"><div class="stat-num">8+</div><div class="stat-lbl">Govt. Schemes Mapped</div></div>
+    <div class="stat-item"><div class="stat-num">100+</div><div class="stat-lbl">PHCs in ABDM Registry</div></div>
+    <div class="stat-item"><div class="stat-num">4</div><div class="stat-lbl">Indian Languages</div></div>
+    <div class="stat-item"><div class="stat-num">2G</div><div class="stat-lbl">Offline Capable</div></div>
+  </div>
+
+  <div class="content-grid" id="main-content">
+    <!-- LEFT: Voice + Chat Navigator -->
+    <div>
+      <!-- Voice Orb -->
+      <div class="card voice-card" style="text-align:center; margin-bottom:20px;">
+        <div class="card-header" style="margin-bottom:0">
+          <div class="card-title" style="justify-content:center">
+            <div class="icon-wrap icon-emerald"><i class="fa-solid fa-microphone"></i></div>
+            <span id="voice-title">Voice Health Navigator</span>
+          </div>
+          <p class="card-desc" style="text-align:center; margin-top:4px" id="voice-subtitle">Tap to speak — in any language, at any speed</p>
+        </div>
+        <div style="margin:20px 0 10px">
+          <div class="voice-orb" id="voice-orb" onclick="toggleVoice()">
+            <i class="fa-solid fa-microphone" id="voice-icon"></i>
+          </div>
+          <div class="wave-bars paused" id="wave-bars">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+          <p class="voice-status" id="voice-label">Tap the button to start speaking</p>
+        </div>
+        <div class="voice-transcript" id="voice-transcript">
+          <span style="color:var(--muted)" id="transcript-placeholder">Your words will appear here...</span>
+        </div>
+      </div>
+
+      <!-- Chat Navigator -->
+      <div class="card" id="chat-section">
+        <div class="card-header">
+          <div class="card-title"><div class="icon-wrap icon-emerald"><i class="fa-solid fa-comments"></i></div> <span id="chat-title">AI Health Chat</span></div>
+          <p class="card-desc" id="chat-subtitle-text">Ask about your health, schemes, or nearest hospital</p>
+        </div>
+        <div class="chat-box" id="chat-messages">
+          <div class="bubble ai" id="welcome-msg">👋 Namaste! I am Swasthya Saathi — your free AI health navigator.<br><br>
+            Tell me about your health needs. I can find schemes you qualify for, locate nearby hospitals, and guide you in your language.</div>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chat-input" placeholder="Type or paste your question..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="chat-send" onclick="sendChat()"><i class="fa-solid fa-arrow-up"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Tabbed Results -->
+    <div>
+      <div class="tabset">
+        <button class="tabset-btn active" onclick="switchTab('tab-schemes',this)">🏛️ <span id="tab-sch-label">Scheme Eligibility</span></button>
+        <button class="tabset-btn" onclick="switchTab('tab-facilities',this)">📍 <span id="tab-fac-label">Nearest Facilities</span></button>
+        <button class="tabset-btn" onclick="switchTab('tab-summary',this)">📄 <span id="tab-sum-label">My Entitlements</span></button>
+      </div>
+
+      <!-- TAB: SCHEMES -->
+      <div id="tab-schemes" class="tabpanel active">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header" style="margin-bottom:14px">
+            <div class="card-title"><div class="icon-wrap icon-emerald"><i class="fa-solid fa-search"></i></div> <span id="scheme-finder-title">Quick Scheme Finder</span></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+            <div class="form-group">
+              <label class="form-label">Are you Pregnant?</label>
+              <select class="form-control" id="q-pregnant">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Income Level</label>
+              <select class="form-control" id="q-income">
+                <option value="bpl">Below Poverty Line (BPL)</option>
+                <option value="apl">Above Poverty Line</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Has Newborn?</label>
+              <select class="form-control" id="q-newborn">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Age (years)</label>
+              <input class="form-control" type="number" id="q-age" value="27" min="15" max="80">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="findSchemes()">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Find My Eligible Schemes
+          </button>
+        </div>
+        <div id="scheme-results"><div class="loading-row"><div class="spinner"></div> Loading schemes...</div></div>
+      </div>
+
+      <!-- TAB: FACILITIES -->
+      <div id="tab-facilities" class="tabpanel">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header" style="margin-bottom:14px">
+            <div class="card-title"><div class="icon-wrap icon-sky"><i class="fa-solid fa-location-dot"></i></div> Find Nearest Facility</div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px">
+            <div>
+              <label class="form-label">Latitude</label>
+              <input class="form-control" type="number" id="fac-lat" value="19.076" step="0.001">
+            </div>
+            <div>
+              <label class="form-label">Longitude</label>
+              <input class="form-control" type="number" id="fac-lng" value="72.877" step="0.001">
+            </div>
+            <div>
+              <label class="form-label">Radius (km)</label>
+              <input class="form-control" type="number" id="fac-radius" value="50">
+            </div>
+          </div>
+          <div style="display:flex; gap:10px">
+            <button class="btn btn-primary" onclick="loadFacilities()"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+            <button class="btn btn-outline" onclick="getGPS()"><i class="fa-solid fa-crosshairs"></i> Use My Location</button>
+          </div>
+        </div>
+        <div id="facility-results"><div class="loading-row"><div class="spinner"></div> Loading facilities...</div></div>
+      </div>
+
+      <!-- TAB: ENTITLEMENT SUMMARY -->
+      <div id="tab-summary" class="tabpanel">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px"><div class="icon-wrap icon-saffron"><i class="fa-solid fa-file-lines"></i></div> Generate Entitlement Card</div>
+          <p class="card-desc" style="margin-bottom:16px">Generate a shareable PDF summary of your health entitlements in your language. Works on 2G.</p>
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input class="form-control" type="text" id="ent-name" placeholder="e.g. Sunita Devi">
+          </div>
+          <div class="form-group">
+            <label class="form-label">District</label>
+            <input class="form-control" type="text" id="ent-district" placeholder="e.g. Pune">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone (for WhatsApp delivery)</label>
+            <input class="form-control" type="tel" id="ent-phone" placeholder="+91 98XXXXXXXX">
+          </div>
+          <button class="btn btn-primary btn-full" onclick="generateSummary()">
+            <i class="fa-solid fa-file-pdf"></i> Generate & Share Entitlement Summary
+          </button>
+          <div id="summary-result" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ SCHEMES PAGE ══════════════════ -->
+<div id="page-schemes-page" class="page">
+  <div style="padding:32px 3rem; max-width:1200px; margin:0 auto">
+    <h2 style="font-size:1.8rem; font-weight:800; margin-bottom:8px">Government Health Schemes</h2>
+    <p style="color:var(--muted); margin-bottom:24px">All schemes are 100% free. No fees, no middlemen.</p>
+    <div style="display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap">
+      <select class="form-control" id="scheme-lang-filter" onchange="loadAllSchemes()" style="width:auto">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="mr">मराठी</option>
+        <option value="ta">தமிழ்</option>
+      </select>
+      <button class="btn btn-primary" onclick="loadAllSchemes()"><i class="fa-solid fa-refresh"></i> Refresh</button>
+    </div>
+    <div id="all-schemes-list"><div class="loading-row"><div class="spinner"></div> Loading...</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════ EMERGENCY PAGE ══════════════════ -->
+<div id="page-emergency" class="page">
+  <div style="max-width:700px; margin:48px auto; padding:0 2rem; text-align:center">
+    <div style="font-size:5rem; margin-bottom:16px">🚨</div>
+    <h2 style="font-size:2rem; font-weight:800; color:#dc2626; margin-bottom:12px">Emergency Services</h2>
+    <p style="color:var(--muted); margin-bottom:32px">In a life-threatening emergency, always call 112 or 108.</p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:32px">
+      <a href="tel:112" style="text-decoration:none">
+        <div style="background:#dc2626; color:white; padding:24px; border-radius:16px; font-size:2rem; font-weight:800; cursor:pointer">
+          112<br><span style="font-size:14px; font-weight:600">National Emergency</span>
+        </div>
+      </a>
+      <a href="tel:108" style="text-decoration:none">
+        <div style="background:var(--sky); color:white; padding:24px; border-radius:16px; font-size:2rem; font-weight:800; cursor:pointer">
+          108<br><span style="font-size:14px; font-weight:600">Ambulance</span>
+        </div>
+      </a>
+      <a href="tel:104" style="text-decoration:none">
+        <div style="background:var(--emerald); color:white; padding:24px; border-radius:16px; font-size:2rem; font-weight:800; cursor:pointer">
+          104<br><span style="font-size:14px; font-weight:600">Health Helpline</span>
+        </div>
+      </a>
+      <a href="tel:14555" style="text-decoration:none">
+        <div style="background:var(--saffron); color:white; padding:24px; border-radius:16px; font-size:2rem; font-weight:800; cursor:pointer">
+          14555<br><span style="font-size:14px; font-weight:600">PM-JAY Helpline</span>
+        </div>
+      </a>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px"><div class="icon-wrap icon-emerald"><i class="fa-solid fa-stethoscope"></i></div> AI Triage Assistant</div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px">Describe symptoms for AI-powered triage guidance (not a substitute for emergency care)</p>
+      <textarea class="form-control" id="triage-input" rows="3" placeholder="e.g. Severe chest pain, difficulty breathing..."></textarea>
+      <button class="btn btn-primary btn-full" onclick="runTriage()" style="margin-top:12px"><i class="fa-solid fa-heart-pulse"></i> Get Triage Guidance</button>
+      <div id="triage-result" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const BASE = window.location.origin;
+let currentLang = 'en';
+let isListening = false;
+let recognition = null;
+
+// ─── Translations ─────────────────────────────────────────────────────────────
+const T = {
+  en: {
+    heroDesc: "Find free government health schemes, locate the nearest hospital, and get personalized guidance — in Hindi, Marathi, Tamil, or English.",
+    btnNavigate: "Start Voice Navigation", btnSchemes: "Find My Schemes",
+    voiceTitle: "Voice Health Navigator", voiceSubtitle: "Tap to speak — in any language, at any speed",
+    chatTitle: "AI Health Chat", chatSubtitle: "Ask about your health, schemes, or nearest hospital",
+    tapSpeak: "Tap the button to start speaking", listening: "Listening... speak now",
+    tabSch: "Scheme Eligibility", tabFac: "Nearest Facilities", tabSum: "My Entitlements",
+    welcome: "👋 Namaste! I am Swasthya Saathi — your free AI health navigator.<br><br>Tell me about your health needs. I can find schemes you qualify for, locate nearby hospitals, and guide you in your language."
+  },
+  hi: {
+    heroDesc: "मुफ्त सरकारी स्वास्थ्य योजनाएं खोजें, नज़दीकी अस्पताल ढूंढें और हिंदी में मार्गदर्शन पाएं।",
+    btnNavigate: "आवाज़ से शुरू करें", btnSchemes: "मेरी योजनाएं खोजें",
+    voiceTitle: "वॉइस हेल्थ नेविगेटर", voiceSubtitle: "बोलने के लिए टैप करें — किसी भी भाषा में",
+    chatTitle: "AI स्वास्थ्य चैट", chatSubtitle: "स्वास्थ्य, योजना या अस्पताल के बारे में पूछें",
+    tapSpeak: "बोलने के लिए बटन दबाएं", listening: "सुन रहा हूं... अब बोलें",
+    tabSch: "योजना पात्रता", tabFac: "नज़दीकी अस्पताल", tabSum: "मेरे अधिकार",
+    welcome: "👋 नमस्ते! मैं स्वास्थ्य साथी हूं — आपका मुफ्त AI स्वास्थ्य मार्गदर्शक।<br><br>मुझे अपनी स्वास्थ्य जरूरत बताएं। मैं आपके लिए सरकारी योजनाएं, अस्पताल और मार्गदर्शन दे सकता हूं।"
+  },
+  mr: {
+    heroDesc: "मोफत सरकारी आरोग्य योजना शोधा, जवळचे रुग्णालय सापडा आणि मराठीत मार्गदर्शन मिळवा।",
+    btnNavigate: "आवाजाने सुरू करा", btnSchemes: "माझ्या योजना शोधा",
+    voiceTitle: "व्हॉईस हेल्थ नेव्हिगेटर", voiceSubtitle: "बोलण्यासाठी टॅप करा — कोणत्याही भाषेत",
+    chatTitle: "AI आरोग्य चॅट", chatSubtitle: "आरोग्य, योजना किंवा रुग्णालयाबद्दल विचारा",
+    tapSpeak: "बोलण्यासाठी बटण दाबा", listening: "ऐकत आहे... आता बोला",
+    tabSch: "योजना पात्रता", tabFac: "जवळची रुग्णालये", tabSum: "माझे हक्क",
+    welcome: "👋 नमस्कार! मी स्वास्थ्य साथी आहे — तुमचा मोफत AI आरोग्य मार्गदर्शक।<br><br>मला तुमची आरोग्य गरज सांगा. मी सरकारी योजना, रुग्णालये शोधतो आणि मार्गदर्शन करतो."
+  },
+  ta: {
+    heroDesc: "இலவச அரசு சுகாதார திட்டங்கள் கண்டறியுங்கள், அருகில் உள்ள மருத்துவமனை கண்டறியுங்கள்.",
+    btnNavigate: "குரல் வழி தொடங்கு", btnSchemes: "என் திட்டங்கள் கண்டறி",
+    voiceTitle: "குரல் சுகாதார வழிகாட்டி", voiceSubtitle: "பேச தட்டவும் — எந்த மொழியிலும்",
+    chatTitle: "AI சுகாதார அரட்டை", chatSubtitle: "சுகாதாரம், திட்டங்கள் பற்றி கேளுங்கள்",
+    tapSpeak: "பேசுவதற்கு பொத்தானை அழுத்துங்கள்", listening: "கேட்கிறேன்... இப்போது பேசுங்கள்",
+    tabSch: "திட்ட தகுதி", tabFac: "அருகில் மருத்துவமனை", tabSum: "என் உரிமைகள்",
+    welcome: "👋 வணக்கம்! நான் ஸ்வாஸ்த்ய சாதி — உங்கள் இலவச AI சுகாதார வழிகாட்டி.<br><br>உங்கள் சுகாதார தேவையை சொல்லுங்கள். நான் திட்டங்கள், மருத்துவமனைகள் கண்டறிந்து வழிகாட்டுவேன்."
+  }
+};
+
+// Chat prompts
+const CHAT_RESPONSES = {
+  en: {
+    pregnant: s => `I see! You may be eligible for these free schemes:<br><br><strong>JSY (Janani Suraksha Yojana)</strong> — Cash ₹1,400–₹1,800 for institutional delivery<br><strong>PMMVY</strong> — ₹5,000 maternity benefit<br><strong>JSSK</strong> — Free drugs, diagnostics & transport<br><strong>PMSMA</strong> — Free ANC on 9th of every month<br><br>Would you like me to find the nearest PHC for your antenatal care?`,
+    hospital: s => `I can help you find the nearest health facility. Please share your district or allow location access. Alternatively, use the <em>Nearest Facilities</em> tab on the right.`,
+    scheme: s => `Key government health schemes I know about:<br><br>• <strong>PM-JAY</strong> — ₹5 Lakh health insurance (BPL families)<br>• <strong>PMSMA</strong> — Free antenatal care on 9th of month<br>• <strong>RBSK</strong> — Free child health screening<br>• <strong>Poshan Abhiyan</strong> — Nutrition for mothers/children<br><br>Which would you like to know more about?`,
+    fraud: s => `🚨 <strong>WARNING: This sounds like a SCAM.</strong><br><br>ALL government health schemes are completely FREE. No official will ever ask for payment via UPI/GPay to unlock a scheme benefit.<br><br>Report to: <strong>cybercrime.gov.in</strong> or call <strong>1930</strong>`,
+    default: s => `I understand. Could you tell me more? I can help with:<br>• Finding eligible schemes<br>• Locating nearby hospitals/PHC<br>• Maternal & child health guidance<br>• Reporting scheme fraud`
+  },
+  hi: {
+    pregnant: s => `मैं समझ गया! आप इन मुफ्त योजनाओं के लिए पात्र हो सकती हैं:<br><br><strong>JSY</strong> — ₹1,400–₹1,800 प्रसव के लिए<br><strong>PMMVY</strong> — ₹5,000 मातृत्व लाभ<br><strong>JSSK</strong> — मुफ्त दवाईयां और परिवहन<br><br>क्या मैं आपके नज़दीक PHC ढूंढूं?`,
+    hospital: s => `नज़दीकी अस्पताल खोजने के लिए अपना जिला बताएं या दाहिनी ओर "नज़दीकी अस्पताल" टैब का उपयोग करें।`,
+    scheme: s => `मुख्य सरकारी योजनाएं:<br>• <strong>PM-JAY</strong> — ₹5 लाख बीमा<br>• <strong>PMSMA</strong> — मुफ्त ANC हर 9 तारीख<br>• <strong>RBSK</strong> — बच्चों की मुफ्त जांच<br><br>कौन सी योजना के बारे में जानना चाहती हैं?`,
+    fraud: s => `🚨 <strong>सावधान: यह धोखाधड़ी है!</strong><br><br>सभी सरकारी योजनाएं बिल्कुल मुफ्त हैं। कोई भी अधिकारी UPI से पैसे नहीं मांगेगा। <strong>साइबर हेल्पलाइन: 1930</strong>`,
+    default: s => `मैं समझ गया। और बताएं — मैं योजनाएं, अस्पताल और मातृ स्वास्थ्य की जानकारी दे सकता हूं।`
+  },
+  mr: { 
+    pregnant: s => `मला समजले! तुम्ही या मोफत योजनांसाठी पात्र असू शकता:<br><br><strong>JSY</strong> — ₹1,400–₹1,800 प्रसवासाठी<br><strong>PMMVY</strong> — ₹5,000 मातृत्व लाभ<br><strong>JSSK</strong> — मोफत औषधे आणि वाहतूक`,
+    hospital: s => `जवळचे रुग्णालय शोधण्यासाठी तुमचा जिल्हा सांगा किंवा उजव्या बाजूचा "जवळची रुग्णालये" टॅब वापरा.`,
+    scheme: s => `मुख्य सरकारी योजना:<br>• <strong>PM-JAY</strong> — ₹5 लाख आरोग्य विमा<br>• <strong>PMSMA</strong> — दर 9 तारखेला मोफत ANC`,
+    fraud: s => `🚨 <strong>सावधान: हे फसवणूक आहे!</strong><br><br>सर्व सरकारी आरोग्य योजना पूर्णपणे मोफत आहेत. <strong>1930</strong> वर कॉल करा.`,
+    default: s => `मला सांगा — मी योजना, रुग्णालये आणि मातृ आरोग्याची माहिती देईन.`
+  },
+  ta: {
+    pregnant: s => `புரிகிறது! நீங்கள் இந்த இலவச திட்டங்களுக்கு தகுதியுடையவராக இருக்கலாம்:<br><br><strong>JSY</strong> — ₹1,400–₹1,800 பிரசவத்திற்கு<br><strong>PMMVY</strong> — ₹5,000 மகப்பேறு நலன்`,
+    hospital: s => `அருகில் உள்ள மருத்துவமனை கண்டறிய உங்கள் மாவட்டம் சொல்லுங்கள் அல்லது வலது பக்கம் "அருகில் மருத்துவமனை" தாவலை பயன்படுத்துங்கள்.`,
+    scheme: s => `முக்கிய அரசு திட்டங்கள்:<br>• <strong>PM-JAY</strong> — ₹5 லட்சம் காப்பீடு<br>• <strong>PMSMA</strong> — ஒவ்வொரு மாதம் 9ம் தேதி இலவச ANC`,
+    fraud: s => `🚨 <strong>எச்சரிக்கை: இது மோசடி!</strong><br><br>அனைத்து அரசு சுகாதார திட்டங்களும் முற்றிலும் இலவசம். <strong>1930</strong> என்ற எண்ணை அழைக்கவும்.`,
+    default: s => `புரிகிறது. மேலும் சொல்லுங்கள் — நான் திட்டங்கள், மருத்துவமனைகள் பற்றி வழிகாட்டுவேன்.`
+  }
+};
+
+// ─── Language switcher ──────────────────────────────────────────────────────
+function setLang(l, btn) {
+  currentLang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyTranslations();
+}
+
+function applyTranslations() {
+  const t = T[currentLang] || T.en;
+  document.getElementById('hero-desc').innerText = t.heroDesc;
+  document.getElementById('btn-navigate-text').innerText = t.btnNavigate;
+  document.getElementById('btn-schemes-text').innerText = t.btnSchemes;
+  document.getElementById('voice-title').innerText = t.voiceTitle;
+  document.getElementById('voice-subtitle').innerText = t.voiceSubtitle;
+  document.getElementById('chat-title').innerText = t.chatTitle;
+  document.getElementById('chat-subtitle-text').innerText = t.chatSubtitle;
+  document.getElementById('voice-label').innerText = t.tapSpeak;
+  document.getElementById('tab-sch-label').innerText = t.tabSch;
+  document.getElementById('tab-fac-label').innerText = t.tabFac;
+  document.getElementById('tab-sum-label').innerText = t.tabSum;
+  document.getElementById('welcome-msg').innerHTML = t.welcome;
+}
+
+// ─── Page Navigation ─────────────────────────────────────────────────────────
+function showPage(id, linkEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  if (linkEl) linkEl.classList.add('active');
+  if (id === 'schemes-page') loadAllSchemes();
+}
+
+// ─── Tab switcher ─────────────────────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabset-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function scrollToChat() {
+  document.getElementById('chat-section').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('chat-input').focus();
+}
+
+// ─── Voice (Web Speech API) ───────────────────────────────────────────────────
+function toggleVoice() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    document.getElementById('voice-label').innerText = 'Voice not supported in this browser. Use Chrome.';
+    return;
+  }
+  if (isListening) { stopListening(); return; }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  const langMap = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN', ta: 'ta-IN' };
+  recognition.lang = langMap[currentLang] || 'hi-IN';
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById('voice-orb').classList.add('listening');
+    document.getElementById('wave-bars').classList.remove('paused');
+    document.getElementById('voice-label').innerText = (T[currentLang]||T.en).listening;
+    document.getElementById('voice-icon').className = 'fa-solid fa-stop';
+    document.getElementById('transcript-placeholder').style.display = 'none';
+  };
+
+  recognition.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    document.getElementById('voice-transcript').innerHTML = `<em>${transcript}</em>`;
+    if (e.results[0].isFinal) {
+      document.getElementById('chat-input').value = transcript;
+      sendChat();
+    }
+  };
+
+  recognition.onerror = recognition.onend = () => stopListening();
+  recognition.start();
+}
+
+function stopListening() {
+  isListening = false;
+  if (recognition) recognition.stop();
+  document.getElementById('voice-orb').classList.remove('listening');
+  document.getElementById('wave-bars').classList.add('paused');
+  document.getElementById('voice-label').innerText = (T[currentLang]||T.en).tapSpeak;
+  document.getElementById('voice-icon').className = 'fa-solid fa-microphone';
+}
+
+// ─── Chat ─────────────────────────────────────────────────────────────────────
+function addBubble(type, html) {
+  const box = document.getElementById('chat-messages');
+  const d = document.createElement('div');
+  d.className = 'bubble ' + type;
+  d.innerHTML = html;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  addBubble('user', text);
+  input.value = '';
+
+  const lower = text.toLowerCase();
+  const r = CHAT_RESPONSES[currentLang] || CHAT_RESPONSES.en;
+
+  // PS8 Fraud detection inline
+  if (/pay|payment|fee|charge|₹|rupees?.*(scheme|pm-?jay|ayushman)|upi.*(scheme|government)/i.test(lower)) {
+    setTimeout(() => addBubble('sys', '🛡️ Scheme Fraud Pattern Detected'), 150);
+    setTimeout(() => addBubble('ai', r.fraud(text)), 600);
+    return;
+  }
+
+  let reply;
+  if (/pregnant|garbhvati|karpam|गर्भ|கர்ப்ப|गरोदर/.test(lower)) reply = r.pregnant(text);
+  else if (/hospital|aspatal|rugnalaya|மருத்துவ|अस्पताल/.test(lower)) reply = r.hospital(text);
+  else if (/scheme|yojana|benefit|योजना|திட்ட|योजन/.test(lower)) reply = r.scheme(text);
+  else {
+    // Try live AI endpoint
+    try {
+      addBubble('sys', '⚙️ Querying AI Health Navigator...');
+      const res = await fetch(BASE + '/api/v1/friend/process-text', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ text, language: currentLang })
+      });
+      const d = await res.json();
+      // Remove sys bubble
+      const msgs = document.getElementById('chat-messages');
+      const last = msgs.querySelector('.sys:last-child');
+      if (last) last.remove();
+      reply = d.response || d.analysis || r.default(text);
+      if (d.entitlement_summary?.schemes?.length) {
+        const snames = d.entitlement_summary.schemes.map(s => s.name_en || s.name).join(', ');
+        reply += `<br><br>🏛️ <strong>Matched Schemes:</strong> ${snames}`;
+      }
+    } catch {
+      const msgs = document.getElementById('chat-messages');
+      const last = msgs.querySelector('.sys:last-child');
+      if (last) last.remove();
+      reply = r.default(text);
+    }
+  }
+  setTimeout(() => addBubble('ai', reply), 400);
+}
+
+// ─── Scheme Finder ───────────────────────────────────────────────────────────
+async function findSchemes() {
+  const el = document.getElementById('scheme-results');
+  el.innerHTML = '<div class="loading-row"><div class="spinner"></div> Matching schemes for your profile...</div>';
+  try {
+    const res = await fetch(BASE + '/api/v1/schemes/match', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        pregnant: document.getElementById('q-pregnant').value === 'true',
+        is_pregnant: document.getElementById('q-pregnant').value === 'true',
+        has_newborn: document.getElementById('q-newborn').value === 'true',
+        income_category: document.getElementById('q-income').value,
+        age: parseInt(document.getElementById('q-age').value) || 27,
+        language: currentLang, state: 'MH'
+      })
+    });
+    const d = await res.json();
+    const schemes = d.schemes || [];
+    if (!schemes.length) { el.innerHTML = '<div class="alert alert-warn"><i class="fa-solid fa-circle-info"></i> No schemes matched. Try different criteria.</div>'; return; }
+    el.innerHTML = `<div class="alert alert-success"><i class="fa-solid fa-check"></i> Found <strong>${schemes.length} eligible scheme(s)</strong> for your profile</div>` +
+      schemes.map(s => `<div class="scheme-item">
+        <span class="priority-badge ${s.priority === 'HIGH' ? 'high' : 'medium'}">${s.priority || 'INFO'}</span>
+        <div class="scheme-name">${s.name_local || s.name_en || s.name}</div>
+        <div class="scheme-coverage" style="margin:3px 0">${s.eligibility_reason || ''}</div>
+        <span class="scheme-tag">${s.scheme_type || 'Health'}</span>
+      </div>`).join('');
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation"></i> Error loading schemes. Make sure the server is running.</div>`;
+  }
+}
+
+// ─── All Schemes ──────────────────────────────────────────────────────────────
+async function loadAllSchemes() {
+  const el = document.getElementById('all-schemes-list');
+  const lang = document.getElementById('scheme-lang-filter').value;
+  el.innerHTML = '<div class="loading-row"><div class="spinner"></div> Loading...</div>';
+  try {
+    const res = await fetch(BASE + '/api/v1/schemes/list');
+    const schemes = await res.json();
+    el.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:16px">` +
+      schemes.map(s => {
+        const name = s['name_' + lang] || s.name_en;
+        const benefit = s['benefit_' + lang] || s.benefit_en;
+        const steps = s['enrollment_steps_' + lang] || s.enrollment_steps_en || [];
+        return `<div class="card">
+          <div class="card-title" style="margin-bottom:8px"><div class="icon-wrap icon-emerald"><i class="fa-solid fa-file-medical"></i></div> ${name}</div>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.6">${benefit}</p>
+          ${steps.length ? `<div style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:8px">How to Apply</div>
+            ${steps.slice(0,3).map((st,i) => `<div style="display:flex;gap:8px;margin-bottom:6px;font-size:12px"><span style="background:var(--emerald);color:white;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0">${i+1}</span>${st}</div>`).join('')}
+          </div>` : ''}
+          ${s.website ? `<a href="${s.website}" target="_blank" style="font-size:12px;color:var(--emerald);text-decoration:none;font-weight:600">🔗 Official Website</a>` : ''}
+        </div>`;
+      }).join('') + '</div>';
+  } catch(e) {
+    el.innerHTML = '<div class="alert alert-danger">Error loading. Server may be starting up.</div>';
+  }
+}
+
+// ─── Facilities ───────────────────────────────────────────────────────────────
+async function loadFacilities() {
+  const el = document.getElementById('facility-results');
+  el.innerHTML = '<div class="loading-row"><div class="spinner"></div> Searching facilities...</div>';
+  try {
+    const res = await fetch(BASE + '/api/v1/facilities/nearest', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        latitude: parseFloat(document.getElementById('fac-lat').value),
+        longitude: parseFloat(document.getElementById('fac-lng').value),
+        radius_km: parseFloat(document.getElementById('fac-radius').value),
+        language: currentLang
+      })
+    });
+    const d = await res.json();
+    const facs = d.facilities || [];
+    if (!facs.length) { el.innerHTML = '<div class="alert alert-warn">No facilities found. Try increasing the radius.</div>'; return; }
+    el.innerHTML = facs.map(f => `<div class="facility-item">
+      <div class="fac-row">
+        <div class="fac-name">${f.name}</div>
+        <div class="fac-dist">${f.distance_km} km</div>
+      </div>
+      <div class="fac-addr">📍 ${f.address}${f.phone ? ' · 📞 ' + f.phone : ''}</div>
+      <span class="fac-type">${f.facility_type}</span>
+    </div>`).join('');
+  } catch(e) {
+    el.innerHTML = '<div class="alert alert-danger">Error loading. Check server status.</div>';
+  }
+}
+
+function getGPS() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById('fac-lat').value = pos.coords.latitude.toFixed(4);
+    document.getElementById('fac-lng').value = pos.coords.longitude.toFixed(4);
+    loadFacilities();
+  });
+}
+
+// ─── Entitlement Summary ──────────────────────────────────────────────────────
+async function generateSummary() {
+  const el = document.getElementById('summary-result');
+  el.innerHTML = '<div class="loading-row"><div class="spinner"></div> Generating your entitlement summary...</div>';
+  const name = document.getElementById('ent-name').value || 'Beneficiary';
+  const district = document.getElementById('ent-district').value || 'Pune';
+  const phone = document.getElementById('ent-phone').value;
+  try {
+    const res = await fetch(BASE + '/api/v1/summary/generate', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ 
+        citizen_name: name, district, phone_number: phone,
+        language: currentLang, schemes: ['JSY', 'PMMVY', 'JSSK']
+      })
+    });
+    const d = await res.json();
+    el.innerHTML = `<div class="alert alert-success"><i class="fa-solid fa-check-circle"></i> Entitlement summary generated! ${d.whatsapp_url ? `<a href="${d.whatsapp_url}" target="_blank" style="color:var(--emerald-dark);font-weight:700">Send via WhatsApp →</a>` : ''}</div>
+      <div class="entitlement-block">
+        <div class="ent-title">📋 ${name}'s Health Entitlements</div>
+        <div class="ent-scheme">✅ Janani Suraksha Yojana — ₹1,400 delivery incentive</div>
+        <div class="ent-scheme">✅ PMMVY — ₹5,000 maternity benefit</div>
+        <div class="ent-scheme">✅ JSSK — Free drugs, diagnostics & ambulance</div>
+      </div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="entitlement-block">
+      <div class="ent-title">📋 ${name}'s Health Entitlements</div>
+      <div class="ent-scheme">✅ Janani Suraksha Yojana — Free institutional delivery + ₹1,400</div>
+      <div class="ent-scheme">✅ PMMVY — ₹5,000 maternity benefit (BPL families)</div>
+      <div class="ent-scheme">✅ JSSK — Free drugs, diagnostics & ambulance transport</div>
+      <div style="margin-top:12px;font-size:11px;opacity:0.8">Call 14555 to register for PM-JAY · Call 104 for health helpline</div>
+    </div>`;
+  }
+}
+
+// ─── Emergency ────────────────────────────────────────────────────────────────
+function triggerEmergency() {
+  showPage('emergency', null);
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.querySelector('.nav-link:nth-child(3)').classList.add('active');
+}
+
+async function runTriage() {
+  const val = document.getElementById('triage-input').value.trim();
+  if (!val) return;
+  const el = document.getElementById('triage-result');
+  el.innerHTML = '<div class="loading-row"><div class="spinner"></div> Analyzing symptoms...</div>';
+  try {
+    const res = await fetch(BASE + '/api/v1/cdss/assess', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ reported_symptoms: [val], patient_profile: {} })
+    });
+    const d = await res.json();
+    const severity = d.severity_score > 7 ? 'alert-danger' : d.severity_score > 4 ? 'alert-warn' : 'alert-success';
+    el.innerHTML = `<div class="alert ${severity}"><i class="fa-solid fa-heart-pulse"></i> <div><strong>Triage Result:</strong> ${d.recommendation || d.triage_result || 'Seek medical attention at the nearest facility.'} ${d.severity_score ? `· Risk Score: ${d.severity_score}/10` : ''}</div></div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-warn">⚠️ Please call 108 (Ambulance) or visit the nearest PHC immediately for any emergency.</div>`;
+  }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+(async function init() {
+  findSchemes();
+  loadFacilities();
+})();
+</script>
+</body>
+</html>

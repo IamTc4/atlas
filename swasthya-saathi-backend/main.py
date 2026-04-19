@@ -176,29 +176,46 @@ async def global_exception_handler(request: Request, exc: Exception):
     })
 
 # ─── Register Routers ─────────────────────────────────────────────────────────
-from routers import speech, nlp, schemes, facilities, summary, abdm, language, escalate, paramedic_ivr, dashboard, sms_webhook, voice_token, friend_flows, cdss, referral
-from ivr.twilio_handler import router as twilio_ivr_router
+from routers import (
+    speech, nlp, schemes, facilities, summary, abdm, language, escalate, 
+    paramedic_ivr, dashboard, sms_webhook, voice_token, friend_flows, cdss, referral,
+    threat_hunt, darkweb, shadow_it, fraud_detect, supply_chain, apk_detect, deepfake, federated,
+    twilio_ivr
+)
 from auth import router as auth_router
 
-app.include_router(auth_router,       prefix="/api/v1/auth",       tags=["Auth"])
-app.include_router(twilio_ivr_router, prefix="/api/v1",            tags=["Twilio IVR"])
-app.include_router(paramedic_ivr.router, prefix="/api/v1/emergency",   tags=["Emergency AI 911 (PS9)"])
-app.include_router(paramedic_ivr.router, prefix="/api/v1/paramedic", tags=["Paramedic AI 911"])
-app.include_router(sms_webhook.router,   prefix="/api/v1/sms",       tags=["2G SMS Agent"])
-app.include_router(voice_token.router,   prefix="/api/v1/voice",     tags=["Browser Calling"])
-app.include_router(dashboard.router,  prefix="/dashboard",         tags=["Admin Dashboard"])
-app.include_router(speech.router,     prefix="/api/v1/speech",     tags=["Speech (STT/TTS)"])
-app.include_router(nlp.router,        prefix="/api/v1/nlp",        tags=["NLP Engine"])
-app.include_router(schemes.router,    prefix="/api/v1/schemes",    tags=["Scheme Mapping (PS11)"])
-app.include_router(facilities.router, prefix="/api/v1/facilities", tags=["Facility Finder (PS11)"])
-app.include_router(summary.router,    prefix="/api/v1/summary",    tags=["Entitlement Summary (PS11)"])
-app.include_router(referral.router,   prefix="/api/v1/referral",   tags=["Referral Slip (PS9)"])
+# Infrastructure & Auth
+app.include_router(auth_router,          prefix="/api/v1/auth",       tags=["Auth"])
+app.include_router(twilio_ivr.router,    prefix="/api/v1/ivr",        tags=["Phone / Voice Calls (IVR)"])
+app.include_router(dashboard.router,     prefix="/dashboard",         tags=["Admin Dashboard"])
+app.include_router(voice_token.router,   prefix="/api/v1/voice",      tags=["Browser Calling"])
 
-app.include_router(abdm.router,       prefix="/api/v1/abdm",       tags=["ABDM Data"])
-app.include_router(language.router,   prefix="/api/v1/language",   tags=["Translation"])
-app.include_router(escalate.router,   prefix="/api/v1/escalate",   tags=["Escalation Bridge"])
-app.include_router(friend_flows.router, prefix="/api/v1/friend", tags=["Friend Flutter Extensions"])
-app.include_router(cdss.router,         prefix="/api/v1/cdss",   tags=["CDSS — Explainable AI Triage"])
+# Core Health Navigator
+app.include_router(friend_flows.router,  prefix="/api/v1/friend",     tags=["AI Health Navigator"])
+app.include_router(cdss.router,          prefix="/api/v1/cdss",       tags=["Clinical Decision Support"])
+app.include_router(paramedic_ivr.router, prefix="/api/v1/emergency",  tags=["Emergency Dispatch"])
+app.include_router(schemes.router,       prefix="/api/v1/schemes",    tags=["Scheme Eligibility"])
+app.include_router(facilities.router,    prefix="/api/v1/facilities", tags=["Facility Registry"])
+app.include_router(summary.router,       prefix="/api/v1/summary",    tags=["Entitlement Summary"])
+app.include_router(referral.router,      prefix="/api/v1/referral",   tags=["Referral Slip"])
+app.include_router(sms_webhook.router,   prefix="/api/v1/sms",        tags=["2G SMS Gateway"])
+
+# Security Intelligence
+app.include_router(threat_hunt.router,   prefix="/api/v1/sec/threats",tags=["Threat Intelligence"])
+app.include_router(darkweb.router,       prefix="/api/v1/sec/darkweb",tags=["Credential Monitoring"])
+app.include_router(shadow_it.router,     prefix="/api/v1/sec/shadow", tags=["Network Surface"])
+app.include_router(fraud_detect.router,  prefix="/api/v1/sec/fraud",  tags=["Fraud Detection"])
+app.include_router(supply_chain.router,  prefix="/api/v1/sec/supply", tags=["Supply Chain Risk"])
+app.include_router(apk_detect.router,    prefix="/api/v1/sec/apk",    tags=["Mobile App Security"])
+app.include_router(deepfake.router,      prefix="/api/v1/sec/kyc",    tags=["Identity Verification"])
+app.include_router(federated.router,     prefix="/api/v1/sec/ncd",    tags=["Disease Surveillance"])
+
+# Shared Utilities
+app.include_router(abdm.router,          prefix="/api/v1/abdm",       tags=["ABDM Data"])
+app.include_router(language.router,      prefix="/api/v1/language",   tags=["Translation"])
+app.include_router(speech.router,        prefix="/api/v1/speech",     tags=["Speech Services"])
+app.include_router(nlp.router,           prefix="/api/v1/nlp",        tags=["NLP Engine"])
+app.include_router(escalate.router,      prefix="/api/v1/escalate",   tags=["Escalation Bridge"])
 
 @app.get("/api/v1/scraper/run", tags=["External Modules"])
 async def run_scraper():
@@ -261,6 +278,12 @@ async def health_check():
 
 @app.get("/", tags=["Health"])
 async def root():
+    import os
+    from fastapi.responses import FileResponse
+    portal_path = os.path.join(os.path.dirname(__file__), "static", "portal.html")
+    if os.path.exists(portal_path):
+        return FileResponse(portal_path)
+    
     public = os.getenv("NGROK_URL", f"http://localhost:{SERVER_PORT}")
     return {
         "message": "Swasthya Saathi AI Backend",
