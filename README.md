@@ -3,8 +3,86 @@
  + PS11 (Multilingual Voice-AI for Marginalised Communities)
 
 ---
+# 2g-fallback-comms-gateway
 
-## 🚀 Quick Start (Hackathon — 30 Minutes)
+> **Architecture & Specification Repository** — Reference design for an offline/low-bandwidth **2G & SMS fallback communications gateway** for rural telemetry, last-mile health/field coordination, and emergency dispatches. No application source code is stored in this repository.
+
+Maintained by [IamTc4](https://github.com/IamTc4) · Aligned with [DeveloperBee](https://developerbee.online/) Edge IoT, encrypted OT telemetry, and resilient ops patterns.
+
+---
+
+## Table of Contents
+1. [Problem & Operating Envelope](#problem--operating-envelope)
+2. [Target System Architecture](#target-system-architecture)
+3. [Store-and-Forward & Transport Mechanics](#store-and-forward--transport-mechanics)
+4. [Security, Integrity & Compliance](#security-integrity--compliance)
+5. [Protocol & Relay Contracts](#protocol--relay-contracts)
+6. [Failure Modes & Recovery](#failure-modes--recovery)
+7. [Planned Documentation Artifacts](#planned-documentation-artifacts)
+
+---
+
+## Problem & Operating Envelope
+- **Target Environments:** Areas with intermittent 4G/5G/LTE backhaul, congested cellular cells, disaster zones, and rural edge nodes where SMS/GSM (2G) or USSD remains the most reliable bearer.
+- **Core Objective:** Preserve critical alerts, check-ins, and compact telemetry frames when IP links degrade, then reconcile state cleanly once broadband returns.
+- **Code Policy:** Firmware binaries, carrier credentials, and production services are excluded from this repository.
+
+---
+
+## Target System Architecture
+1. **Edge Node / Sensor Plane**
+   - Local ring buffers and bounded persistence for telemetry, SOS/status flags, and operator acknowledgments.
+   - Link-health probing (RTT, packet loss, DNS/TLS reachability, RSSI/SNR) to trigger automatic bearer transitions.
+2. **Bearer Selection & Gateway Plane**
+   - **Primary Path:** Encrypted IP uplink (MQTT/HTTPS) when latency and packet loss meet thresholds.
+   - **Fallback Path:** GSM/2G SMS segmentation, concatenated PDU framing, or CPaaS/SMSC relay bridges.
+3. **Ingestion, Deduplication & Reconciliation Plane**
+   - Idempotency keys, sequence numbers, and out-of-order reassembly before writing to downstream ops stores.
+   - Duplicate suppression when an SMS-relayed frame and a delayed IP retry both arrive.
+4. **Ops & Audit Plane**
+   - Delivery receipts (queued, sent, carrier-acked, reconciled), battery/signal telemetry, and operator escalation views.
+
+---
+
+## Store-and-Forward & Transport Mechanics
+- **Priority Queuing:** Separate lanes for Emergency/SOS, Clinical/Field Alerts, Routine Telemetry, and Bulk Sync.
+- **Payload Compaction:** Schema-versioned binary/CBOR or base64-packed frames tuned to fit single- or multi-segment SMS budgets without losing critical fields.
+- **Backoff & Jitter:** Exponential retry timers with bounded jitter to prevent thundering-herd storms after tower recovery.
+- **TTL & Expiration:** Per-message expiry windows so stale readings do not crowd emergency queues.
+
+---
+
+## Security, Integrity & Compliance
+- **Message Authentication:** Compact MAC/HMAC or signed frame headers (with replay nonces) to detect spoofed SMS relays.
+- **Payload Protection:** Field-level encryption or redaction for sensitive identifiers before traversing untrusted SMSC hops.
+- **Identity & Key Rotation:** Hardware-bound device identities where available, plus staged key rollover across offline intervals.
+- **Auditability:** Immutable relay logs recording bearer used, retry counts, ack timestamps, and DPDP Act 2023-aligned retention rules.
+
+---
+
+## Protocol & Relay Contracts
+- `relay://link/probe` — Evaluates IP vs. 2G/SMS readiness and hysteresis thresholds.
+- `relay://frame/enqueue` — Assigns priority lane, idempotency key, and TTL to an outbound payload.
+- `relay://sms/segment` — Splits/reassembles ordered chunks with CRC/checksum verification.
+- `relay://ack/reconcile` — Marks frames delivered and drops superseded retries.
+- `relay://dlq/quarantine` — Isolates malformed, expired, or signature-failed frames for inspection.
+
+---
+
+## Failure Modes & Recovery
+- **SMSC Throttling / Carrier Drops:** Rate-limit outbound segments, coalesce non-urgent updates, and rotate secondary gateways if configured.
+- **Clock Drift on Offline Nodes:** Use monotonic sequence counters and server-side receipt timestamps rather than trusting un-synced device clocks.
+- **Partial Reassembly:** Hold incomplete multi-part messages until a configurable window, then surface a degraded-packet alert.
+- **Power Brownouts:** Atomic journal/WAL commits on edge storage to avoid torn frames during brownouts.
+
+---
+
+## Planned Documentation Artifacts
+- `docs/framing-spec.md` — Header layout, compaction rules, and MTU/segment budgets
+- `docs/state-machine.md` — Link-hysteresis transitions, retries, and deduplication windows
+- `docs/security-model.md` — Threat boundaries, replay protection, and key rotation
+- `docs/field-benchmarks.md` — Delivery latency, cost-per-message, and battery-impact matrices
+## 🚀 Quick Start 
 
 ### 1. Backend (Sharvil's laptop)
 ```powershell
